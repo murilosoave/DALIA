@@ -19,7 +19,12 @@ from dalia.configs.priorhyperparameters_config import (
 from dalia.core.likelihood import Likelihood
 from dalia.core.prior_hyperparameters import PriorHyperparameters
 from dalia.core.submodel import SubModel
-from dalia.likelihoods import BinomialLikelihood, GaussianLikelihood, PoissonLikelihood
+from dalia.likelihoods import (
+    BinomialLikelihood,
+    GaussianLikelihood,
+    PoissonLikelihood,
+    PropHazardsSurvivalLikelihood,
+)
 from dalia.prior_hyperparameters import (
     BetaPriorHyperparameters,
     GaussianMVNPriorHyperparameters,
@@ -417,6 +422,11 @@ class Model(ABC):
                 n_observations=self.n_observations,
                 config=likelihood_config,
             )
+        elif likelihood_config.type == "prop_hazards_survival":
+            self.likelihood: Likelihood = PropHazardsSurvivalLikelihood(
+                n_observations=self.n_observations,
+                config=likelihood_config,
+            )
 
         self.likelihood_config: LikelihoodConfig = likelihood_config
 
@@ -626,8 +636,11 @@ class Model(ABC):
                 "theta": float(self.theta_external[-1]),
             }
         else:
+            # y is needed by likelihoods whose Hessian depends on the
+            # observations (e.g. survival times); the others ignore it.
             kwargs = {
                 "eta": eta,
+                "y": self.y,
             }
 
         if isinstance(self.submodels[0], BrainiacSubModel):
