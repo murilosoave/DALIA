@@ -503,12 +503,12 @@ def test_marginal_variances_latent_of_the_stored_mean_are_in_external_order():
     np.testing.assert_allclose(variances, variances_internal[to_external], rtol=1e-8)
 
 
-def test_marginal_variances_observations_take_latent_mean_in_external_order():
+def test_marginal_variances_linear_predictor_take_latent_mean_in_external_order():
     model = coregional_model([spatial_variate(1), spatial_variate(2)])
     dalia = DALIA(model=model, config=make_dalia_config())
     x_external = np.linspace(-1.0, 1.0, model.n_latent_parameters)
 
-    dalia.get_marginal_variances_observations(
+    dalia.get_marginal_variances_linear_predictor(
         model.theta_external.copy(), xp.asarray(x_external)
     )
 
