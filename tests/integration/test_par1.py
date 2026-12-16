@@ -57,6 +57,7 @@ def test_par1():
         submodels=[ar1, regression],
         likelihood_config=likelihood_config.parse_config(likelihood_dict),
     )
+    print_msg(model)
     # Configurations of DALIA
     dalia_dict = {
         "solver": {"type": "dense"},
@@ -85,15 +86,15 @@ def test_par1():
 
     # Compare hyperparameters
     theta_user = get_host(results["theta"])
-    print("theta_ref: ", theta_original)
-    print("theta user: ", theta_user)
+    print_msg("theta_ref: ", theta_original)
+    print_msg("theta user: ", theta_user)
     rel_err_theta = np.abs(theta_user - theta_original) / np.abs(theta_original)
     print_msg("Max relative error (theta - theta_ref): ", f"{np.max(rel_err_theta):.4e}")
     assert np.max(rel_err_theta) <= THETA_REL_TOL, "Tolerance on the hyperparameters exceeded"
 
     # Compare latent parameters
-    print(f"x_ref: {x_original}")
-    print(f"x_dalia: {get_host(results['x'])}")
+    print_msg(f"x_ref: {x_original}")
+    print_msg(f"x_dalia: {get_host(results['x'])}")
     err_x = np.linalg.norm(get_host(results["x"]) - x_original)
     print_msg("Norm (x - x_ref):                ", f"{err_x:.4e}")
     assert err_x <= X_TOL, "Tolerance on the latent parameters exceeded"

@@ -8,6 +8,7 @@ from typing import Callable
 import numpy as np
 
 from dalia import backend_flags, comm_rank
+from dalia.utils import print_msg
 
 GENERATED_DIR = Path(__file__).resolve().parent / "_generated"
 
@@ -70,7 +71,7 @@ def check_iterations(results: dict, typical_n_iter: int) -> None:
     reports the warning in its summary.
     """
     n_iter = results["optimization_iterations"]
-    print(f"Optimization iterations: {n_iter} (typical: {typical_n_iter})")
+    print_msg(f"Optimization iterations: {n_iter} (typical: {typical_n_iter})")
 
     if n_iter > typical_n_iter:
         warnings.warn(

@@ -76,6 +76,7 @@ def test_gstsmall():
         submodels=[regression, spatio_temporal],
         likelihood_config=likelihood_config.parse_config(likelihood_dict),
     )
+    print_msg(model)
     # Configurations of DALIA
     dalia_dict = {
         "solver": {"type": "serinv"},
@@ -103,8 +104,8 @@ def test_gstsmall():
 
     # Compare hyperparameters to the values used to generate the data
     theta_dalia = get_host(results["theta"])
-    print(f"theta_original: {theta_original}")
-    print(f"theta_dalia: {theta_dalia}")
+    print_msg(f"theta_original: {theta_original}")
+    print_msg(f"theta_dalia: {theta_dalia}")
     # . relative error for the large values, absolute error for the small ones
     err_theta = np.abs(theta_dalia - theta_original) / np.maximum(1.0, np.abs(theta_original))
     print_msg("Max error (theta - theta_original): ", f"{np.max(err_theta):.4e}")

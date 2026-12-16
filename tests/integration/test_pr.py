@@ -45,6 +45,7 @@ def test_pr():
         submodels=[regression],
         likelihood_config=likelihood_config.parse_config(likelihood_dict),
     )
+    print_msg(model)
     # Configurations of DALIA
     dalia_dict = {
         "solver": {"type": "dense"},
@@ -66,8 +67,8 @@ def test_pr():
 
     # Compare latent parameters to the values used to generate the data
     x_dalia = get_host(results["x"])
-    print(f"x_original: {x_original}")
-    print(f"x_dalia: {x_dalia}")
+    print_msg(f"x_original: {x_original}")
+    print_msg(f"x_dalia: {x_dalia}")
     rel_err_x = np.linalg.norm(x_dalia - x_original) / np.linalg.norm(x_original)
     print_msg("Normalized norm (x - x_original): ", f"{rel_err_x:.4e}")
     assert rel_err_x <= X_REL_TOL, "Tolerance on the latent parameters exceeded"

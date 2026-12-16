@@ -53,6 +53,7 @@ def test_gr():
         submodels=[regression],
         likelihood_config=likelihood_config.parse_config(likelihood_dict),
     )
+    print_msg(model)
     # Configurations of DALIA
     dalia_dict = {
         "solver": {"type": "dense"},
@@ -77,8 +78,8 @@ def test_gr():
 
     # Compare hyperparameters to the values used to generate the data
     theta_dalia = get_host(results["theta"])
-    print(f"theta_original: {theta_original}")
-    print(f"theta_dalia: {theta_dalia}")
+    print_msg(f"theta_original: {theta_original}")
+    print_msg(f"theta_dalia: {theta_dalia}")
     # . relative error for the large values, absolute error for the small ones
     err_theta = np.abs(theta_dalia - theta_original) / np.maximum(1.0, np.abs(theta_original))
     print_msg("Max error (theta - theta_original): ", f"{np.max(err_theta):.4e}")
@@ -86,8 +87,8 @@ def test_gr():
 
     # Compare latent parameters to the values used to generate the data
     x_dalia = get_host(results["x"])
-    print(f"x_original: {x_original}")
-    print(f"x_dalia: {x_dalia}")
+    print_msg(f"x_original: {x_original}")
+    print_msg(f"x_dalia: {x_dalia}")
     rel_err_x = np.linalg.norm(x_dalia - x_original) / np.linalg.norm(x_original)
     print_msg("Normalized norm (x - x_original): ", f"{rel_err_x:.4e}")
     assert rel_err_x <= X_REL_TOL, "Tolerance on the latent parameters exceeded"

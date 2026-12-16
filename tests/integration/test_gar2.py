@@ -57,6 +57,7 @@ def test_gar2():
         submodels=[ar2, regression],
         likelihood_config=likelihood_config.parse_config(likelihood_dict),
     )
+    print_msg(model)
     # Configurations of DALIA
     dalia_dict = {
         "solver": {"type": "dense"},
@@ -84,8 +85,8 @@ def test_gar2():
 
     # Compare hyperparameters to the values used to generate the data
     theta_user = get_host(results["theta"])
-    print("theta_original: ", theta_original)
-    print("theta_dalia: ", theta_user)
+    print_msg("theta_original: ", theta_original)
+    print_msg("theta_dalia: ", theta_user)
     rel_err_theta = np.abs(theta_user - theta_original) / np.abs(theta_original)
     print_msg("Max relative error (theta - theta_original): ", f"{np.max(rel_err_theta):.4e}")
     assert np.max(rel_err_theta) <= THETA_REL_TOL, "Tolerance on the hyperparameters exceeded"
