@@ -51,6 +51,7 @@ jobs:
             mpi4py
             pytest
             pytest-mpi
+            scikit-fem
             pip
 
       - name: Install DALIA
