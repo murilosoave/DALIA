@@ -30,9 +30,23 @@ jobs:
       # Allow 2 MPI processes whatever the number of cores of the runner
       OMPI_MCA_rmaps_base_oversubscribe: 1
       PRTE_MCA_rmaps_default_mapping_policy: ":oversubscribe"
+      # Keep Open MPI away from UCX. On the GitHub hosted runners UCX finds the
+      # network adapter of the virtual machine (mana_0), fails to open it
+      # ("uct_iface_open(ud_verbs/mana_0:1) failed") and the first MPI
+      # communication raises MPI_ERR_OTHER. Shared memory and TCP are enough.
+      OMPI_MCA_pml: ob1
+      OMPI_MCA_osc: "^ucx"
 
     steps:
       - uses: actions/checkout@v4
+
+      # The data of the examples is stored with Git LFS and is not downloaded by
+      # the checkout. Only the files read by the tests are fetched, to spare the
+      # LFS bandwidth: the whole example data is about 200 MB.
+      - name: Fetch the example data read by the tests (Git LFS)
+        run: >-
+          git lfs pull
+          --include="examples/gst_small/**"
 
       - name: Set up the conda environment
         uses: mamba-org/setup-micromamba@v2
@@ -51,7 +65,6 @@ jobs:
             mpi4py
             pytest
             pytest-mpi
-            scikit-fem
             pip
 
       - name: Install DALIA
@@ -63,10 +76,12 @@ jobs:
         run: python -m pytest tests/unit tests/component_integration -v
 
       - name: Unit and component integration tests (MPI, 2 processes)
+        timeout-minutes: 10
         run: mpirun -n 2 python -m pytest --with-mpi tests/unit tests/component_integration -v
 
       - name: Integration tests
         run: python -m pytest tests/integration -v
 
       - name: Integration tests (MPI, 2 processes)
+        timeout-minutes: 10
         run: mpirun -n 2 python -m pytest --with-mpi tests/integration -v

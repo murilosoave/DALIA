@@ -20,6 +20,8 @@ The workflow `.github/workflows/tests.yml` runs on every pull request and on eve
 - the unit and component integration tests: `pytest tests/unit tests/component_integration`,
 - the integration tests: `pytest tests/integration`.
 
+The data of the examples is stored with Git LFS, the workflow only fetches the files read by the tests (`git lfs pull --include=...`): the inputs of `gst_small`. A test reading another example file needs it added to that step, otherwise it reads an LFS pointer and fails with `ValueError: This file contains pickled (object) data`.
+
 The GPU backend (CuPy) is not covered by the workflow, it has to be tested on a machine with a GPU using `ARRAY_MODULE=cupy`.
 
 ## Tests status

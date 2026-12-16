@@ -49,5 +49,3 @@ The tests do not use any data file of the repository. Each test generates its da
 - the other tests use the generators of `data_generators.py` (regular planar mesh, P1 finite element matrices, latent fields sampled from the prior of the submodels).
 
 With MPI, rank 0 generates the data and the other ranks wait for it.
-
-The finite element matrices of `data_generators.py` are checked in `test_data_generators.py`: against the matrices assembled by [scikit-fem](https://github.com/kinnala/scikit-fem) (skipped if it is not installed, `pip install scikit-fem`) and against the temporal matrices provided with the examples.
