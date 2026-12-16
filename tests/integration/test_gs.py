@@ -77,7 +77,6 @@ def test_gs():
         "minimize": {
             "max_iter": 100,
             "gtol": 1e-3,
-            "disp": True,
             "maxcor": len(model.theta_external),
         },
         "f_reduction_tol": 1e-3,

@@ -60,7 +60,6 @@ def test_gr():
         "minimize": {
             "max_iter": 100,
             "gtol": 1e-3,
-            "disp": True,
         },
         "inner_iteration_max_iter": 50,
         "eps_inner_iteration": 1e-3,
