@@ -333,6 +333,12 @@ class Model(ABC):
 
         self.x: NDArray = xp.zeros(self.n_latent_parameters)
 
+        n_rows = [int(submodel.a.shape[0]) for submodel in self.submodels]
+        if len(set(n_rows)) > 1:
+            raise ValueError(
+                f"The design matrices of the submodels have different numbers of rows: {n_rows}."
+            )
+
         # check if all a are sparse -> if not construct dense a
         if all(sp.sparse.issparse(submodel.a) for submodel in self.submodels):
             data = []
@@ -390,7 +396,7 @@ class Model(ABC):
             kwargs.get("input_dir", os.path.dirname(submodels[0].config.input_dir))
         )
 
-        y: NDArray = np.load(input_dir / "y.npy")
+        y: NDArray = self._load_observations(input_dir)
         if xp == np:
             self.y: NDArray = y
         else:
@@ -399,6 +405,10 @@ class Model(ABC):
         self.y = self.y.flatten()
 
         self.n_observations: int = self.y.shape[0]
+        if self.a.shape[0] != self.n_observations:
+            raise ValueError(
+                f"The design matrices have {self.a.shape[0]} rows but y has {self.n_observations} observations."
+            )
 
         # --- Initialize likelihood
         if likelihood_config.type == "gaussian":
@@ -464,7 +474,12 @@ class Model(ABC):
             self.likelihood: Likelihood = PropHazardsSurvivalLikelihood(
                 n_observations=self.n_observations,
                 config=likelihood_config,
+                event=self._load_event(likelihood_config),
             )
+            # Priors of the baseline hyperparameters. They have to be registered
+            # before theta_external is set below: its setter derives the
+            # internal scale from the priors.
+            self.prior_hyperparameters.extend(self.likelihood.prior_hyperparameters)
 
         self.likelihood_config: LikelihoodConfig = likelihood_config
 
@@ -492,6 +507,21 @@ class Model(ABC):
         self.Q_conditional_data_mapping = [0]
 
     ########################################################################
+    def _load_observations(self, input_dir: Path) -> NDArray:
+        """Return the observation vector y, read from y.npy in input_dir.
+
+        A subclass overrides it to build y in memory.
+        """
+        return np.load(input_dir / "y.npy")
+
+    def _load_event(self, likelihood_config: LikelihoodConfig) -> NDArray | None:
+        """Return the event indicator of a survival likelihood.
+
+        None lets the likelihood read its own file. A subclass overrides it to
+        build the event indicator in memory.
+        """
+        return None
+
     @property
     def theta_external(self):
         """External/user/interpretable scale theta."""
@@ -747,11 +777,13 @@ class Model(ABC):
                 "theta": float(self.theta_external[-1]),
             }
         else:
-            # y is needed by likelihoods whose Hessian depends on the
-            # observations (e.g. survival times); the others ignore it.
+            # y and theta are needed by likelihoods whose Hessian depends on
+            # the observations or on hyperparameters (e.g. survival times and
+            # the Weibull shape); the others ignore them.
             kwargs = {
                 "eta": eta,
                 "y": self.y,
+                "theta": self.theta_external[self.hyperparameters_idx[-1] :],
             }
 
         if isinstance(self.submodels[0], BrainiacSubModel):

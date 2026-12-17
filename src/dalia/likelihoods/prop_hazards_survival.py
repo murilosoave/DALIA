@@ -7,7 +7,9 @@ import numpy as np
 from dalia import ArrayLike, NDArray, sp, xp
 from dalia.configs.likelihood_config import PropHazardsSurvivalLikelihoodConfig
 from dalia.core.likelihood import Likelihood
+from dalia.core.prior_hyperparameters import PriorHyperparameters
 from dalia.likelihoods.survival_baselines import BASELINES, SurvivalBaseline
+from dalia.utils import get_host
 
 
 class PropHazardsSurvivalLikelihood(Likelihood):
@@ -26,20 +28,30 @@ class PropHazardsSurvivalLikelihood(Likelihood):
     d^2/d eta_i^2               = -H0(t_i) * exp(eta_i)
 
     The times are the observation vector y of the model. The event indicator is
-    loaded from the likelihood's own input directory.
+    loaded from the likelihood's own input directory, unless it is given to the
+    constructor.
+
+    The hyperparameters of the baseline (e.g. the Weibull shape) are the
+    hyperparameters of the likelihood, and their priors come from the baseline.
     """
 
     def __init__(
         self,
         n_observations: int,
         config: PropHazardsSurvivalLikelihoodConfig,
+        event: NDArray | None = None,
     ) -> None:
-        """Initializes the proportional hazards survival likelihood."""
+        """Initializes the proportional hazards survival likelihood.
+
+        The event indicator is read from the file of the config, unless event
+        is given.
+        """
         super().__init__(n_observations, config)
 
         # Load the event indicator
-        event: NDArray = np.load(Path(config.input_dir).joinpath(config.event))
-        event = event.ravel().astype(float)
+        if event is None:
+            event = np.load(Path(config.input_dir).joinpath(config.event))
+        event = np.asarray(get_host(event)).ravel().astype(float)
 
         if event.shape[0] != n_observations:
             raise ValueError(
@@ -53,6 +65,9 @@ class PropHazardsSurvivalLikelihood(Likelihood):
 
         self.baseline: SurvivalBaseline = BASELINES[config.baseline.type](
             config.baseline
+        )
+        self.prior_hyperparameters: list[PriorHyperparameters] = (
+            self.baseline.prior_hyperparameters
         )
 
         self._times_checked: bool = False

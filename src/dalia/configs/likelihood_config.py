@@ -1,10 +1,11 @@
 # Copyright 2024-2025 DALIA authors. All rights reserved.
 
+import math
 import tomllib
 from abc import ABC, abstractmethod
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, model_validator
+from pydantic import BaseModel, ConfigDict, field_validator, model_validator
 
 from dalia.__init__ import ArrayLike, xp
 from dalia.configs.priorhyperparameters_config import (
@@ -68,7 +69,7 @@ class SurvivalBaselineConfig(BaseModel, ABC):
 
     model_config = ConfigDict(extra="forbid")
 
-    type: Literal["exponential"]
+    type: Literal["exponential", "weibull", "gompertz"]
 
     @abstractmethod
     def read_hyperparameters(self) -> tuple[ArrayLike, list]: ...
@@ -81,8 +82,86 @@ class ExponentialBaselineConfig(SurvivalBaselineConfig):
         return xp.array([]), []
 
 
+class WeibullBaselineConfig(SurvivalBaselineConfig):
+    """Weibull baseline hazard h0(t) = alpha * t^(alpha - 1).
+
+    ph_alpha is the prior of alpha: any prior config, written like the priors
+    of the submodels. The baseline does not depend on its type.
+    """
+
+    alpha: float = 1.0  # initial value of the shape; alpha = 1 is exponential
+    ph_alpha: PriorHyperparametersConfig  # prior of alpha, required
+
+    def read_hyperparameters(self):
+        return xp.array([self.alpha]), ["alpha"]
+
+    @field_validator("ph_alpha", mode="before")
+    @classmethod
+    def _parse_ph_alpha(cls, value):
+        if isinstance(value, PriorHyperparametersConfig):
+            return value
+        if isinstance(value, dict):
+            return parse_prior_hyperparameters_config(value)
+        raise ValueError(
+            "weibull baseline: ph_alpha must be a dict describing the prior of "
+            "alpha, e.g. {'type': 'gamma', 'alpha': 2.0, 'beta': 1.0}, got: "
+            f"{value!r}"
+        )
+
+    @field_validator("alpha")
+    @classmethod
+    def _check_alpha(cls, value):
+        if not math.isfinite(value) or value <= 0:
+            raise ValueError(
+                "weibull baseline: alpha (initial value of the shape) must be "
+                f"finite and strictly positive, got: {value!r}"
+            )
+        return value
+
+
+class GompertzBaselineConfig(SurvivalBaselineConfig):
+    """Gompertz baseline hazard h0(t) = exp(alpha * t), alpha = exp(0.1 * theta).
+
+    The hyperparameter is theta, the internal hyperparameter of R-INLA's
+    ``gompertzsurv`` likelihood, not alpha. ph_theta is the prior of theta: any
+    prior config, written like the priors of the submodels. R-INLA's default is
+    {'type': 'gaussian', 'mean': 0.0, 'precision': 1.0}.
+    """
+
+    theta: float = -10.0  # initial value, R-INLA's: alpha = exp(-1)
+    ph_theta: PriorHyperparametersConfig  # prior of theta, required
+
+    def read_hyperparameters(self):
+        return xp.array([self.theta]), ["theta"]
+
+    @field_validator("ph_theta", mode="before")
+    @classmethod
+    def _parse_ph_theta(cls, value):
+        if isinstance(value, PriorHyperparametersConfig):
+            return value
+        if isinstance(value, dict):
+            return parse_prior_hyperparameters_config(value)
+        raise ValueError(
+            "gompertz baseline: ph_theta must be a dict describing the prior of "
+            "theta, e.g. {'type': 'gaussian', 'mean': 0.0, 'precision': 1.0}, "
+            f"got: {value!r}"
+        )
+
+    @field_validator("theta")
+    @classmethod
+    def _check_theta(cls, value):
+        if not math.isfinite(value):
+            raise ValueError(
+                "gompertz baseline: theta (initial value, alpha = exp(0.1 * "
+                f"theta)) must be finite, got: {value!r}"
+            )
+        return value
+
+
 BASELINE_CONFIGS: dict[str, type[SurvivalBaselineConfig]] = {
     "exponential": ExponentialBaselineConfig,
+    "weibull": WeibullBaselineConfig,
+    "gompertz": GompertzBaselineConfig,
 }
 
 
