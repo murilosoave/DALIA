@@ -4,6 +4,8 @@ from gst.itest import gst_itest
 from gstcoreg2.itest import gstcoreg2_itest
 from par1.itest import par1_itest
 from ph_exponential.itest import ph_exponential_itest
+from ph_piecewise.itest import ph_piecewise_itest, ph_piecewise_survival_model_itest
+from ph_weibull.itest import ph_weibull_itest
 from pr.itest import pr_itest
 
 # run_test_scripts = {
@@ -19,6 +21,9 @@ itest_calls = {
     par1_itest: ["seq"],
     pr_itest: ["seq"],
     ph_exponential_itest: ["seq"],
+    ph_weibull_itest: ["seq"],
+    ph_piecewise_itest: ["seq"],
+    ph_piecewise_survival_model_itest: ["seq"],
 }
 
 os.environ["ARRAY_MODULE"] = "cupy"  # "numpy" or "cupy"

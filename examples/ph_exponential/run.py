@@ -2,9 +2,9 @@ import os
 
 import numpy as np
 
-from dalia.configs import dalia_config, likelihood_config, submodels_config
+from dalia.configs import dalia_config, models_config, submodels_config
 from dalia.core.dalia import DALIA
-from dalia.core.model import Model
+from dalia.models import SurvivalModel
 from dalia.submodels import RegressionSubModel
 from dalia.utils import get_host, print_msg
 
@@ -25,16 +25,17 @@ if __name__ == "__main__":
     regression = RegressionSubModel(
         config=submodels_config.parse_config(regression_dict),
     )
-    # Likelihood: h(t | x) = h0(t) * exp(eta), with constant baseline h0(t) = 1.
-    # The survival times are y.npy, the event indicator is event.npy.
-    likelihood_dict = {
-        "type": "prop_hazards_survival",
-        "baseline": {"type": "exponential"},
+    # Survival model: h(t | x) = h0(t) * exp(eta). The model setting selects the
+    # baseline hazard, here the constant h0(t) = 1. The survival times are y.npy,
+    # the event indicator is event.npy in input_dir.
+    survival_dict = {
+        "type": "survival",
+        "model": "exponential",
         "input_dir": f"{BASE_DIR}",
     }
-    model = Model(
+    model = SurvivalModel(
         submodels=[regression],
-        likelihood_config=likelihood_config.parse_config(likelihood_dict),
+        survival_model_config=models_config.parse_config(survival_dict),
     )
 
     print_msg(model)
